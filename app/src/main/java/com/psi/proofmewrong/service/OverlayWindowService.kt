@@ -48,7 +48,7 @@ class OverlayWindowService : Service() {
         createNotificationChannel()
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText("Psi-Schild aktiv")
+            .setContentText(getString(R.string.shield_notification_text))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
@@ -91,7 +91,7 @@ class OverlayWindowService : Service() {
         val container = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#0B0F19"))
             val label = TextView(this@OverlayWindowService).apply {
-                text = "Psi-Schild aktiv — Vorhersage wird geladen…"
+                text = getString(R.string.shield_loading_text)
                 setTextColor(Color.parseColor("#E6EAF5"))
                 textSize = 16f
                 gravity = Gravity.CENTER

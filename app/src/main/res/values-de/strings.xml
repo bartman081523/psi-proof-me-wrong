@@ -1,0 +1,100 @@
+<resources>
+    <string name="app_name">Psi-Proof me wrong</string>
+    <string name="notification_listener_label">Psi-Proof me wrong (Benachrichtigungs-Schild)</string>
+    <string name="shield_notification_text">Psi-Schild aktiv</string>
+    <string name="shield_loading_text">Psi-Schild aktiv — Vorhersage wird geladen…</string>
+
+    <string name="tab_stats">Statistik</string>
+    <string name="tab_log">Protokoll</string>
+    <string name="tab_arena">Arena</string>
+    <string name="tab_setup">Setup</string>
+
+    <string name="cumulative_z_score">Kumulativer Z-Score: %+.2f</string>
+    <string name="events_summary">Events: %1$d (Aufgelöst: %2$d, Übersprungen: %3$d)</string>
+    <string name="rates_summary">Trefferquote: %1$.1f%% • Frequenz-Baseline: %2$.1f%% • Zufall: %3$.1f%%</string>
+    <string name="metrics_summary">Ø Surprisal: %1$.2f bits • Ø Brier: %2$.3f • Skip: %3$.1f%%</string>
+
+    <string name="card_messages">Nachrichten</string>
+    <string name="card_calls">Anrufe</string>
+    <string name="card_high_conf">Bauchgefühl</string>
+    <string name="card_low_conf">Geraten</string>
+    <string name="stat_trials">Trials: %d</string>
+    <string name="stat_hit_rate">Treffer: %.1f%%</string>
+    <string name="stat_z">Z: %+.2f</string>
+
+    <string name="test_simulator">Test-Simulator</string>
+    <string name="btn_test_message">Nachricht testen</string>
+    <string name="btn_test_call">Anruf testen</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_export_json">Export JSON</string>
+    <string name="export_csv_saved">CSV gespeichert: %1$s (%2$d Einträge)</string>
+    <string name="export_json_saved">JSON gespeichert: %1$s (%2$d Einträge)</string>
+
+    <string name="log_empty">Noch keine Events protokolliert. Nutze \"Test-Simulator\" im Statistik-Tab.</string>
+    <string name="badge_skip">SKIP</string>
+    <string name="badge_hit">TREFFER</string>
+    <string name="badge_miss">DANEBEN</string>
+    <string name="log_prior_line">%1$s • Prior P(c)=%2$.1f%% • Surprisal=%3$.2f bits</string>
+    <string name="log_freetext">Freitext: \"%s\"</string>
+
+    <string name="overlay_incoming_call">Eingehender Anruf</string>
+    <string name="overlay_incoming_message">Eingehende Nachricht</string>
+    <string name="overlay_skip">Überspringen</string>
+    <string name="overlay_prompt_subtitle">Wer meldet sich gerade? (Mehrfachwahl Top-K möglich, 1. Wahl = volles Gewicht)</string>
+    <string name="overlay_add_contact">+ Kontakt</string>
+    <string name="overlay_no_history">Noch keine Kontakt-Historie vorhanden. Tippe oben auf \"+ Kontakt\", wähle \"Jemand anderes\" oder gib einen Freitext-Tipp ein.</string>
+    <string name="overlay_other_unknown">Jemand anderes / Unbekannt</string>
+    <string name="overlay_freetext_label">Freitext-Eindruck (optional, z. B. Scam-Anruf, Paket)</string>
+    <string name="overlay_confidence">Konfidenz</string>
+    <string name="overlay_conf_low">Geraten (niedrig)</string>
+    <string name="overlay_conf_high">Bauchgefühl (hoch)</string>
+    <string name="overlay_submit">Auflösen &amp; Prüfen</string>
+    <string name="overlay_log_skip">Als Skip loggen (kein Selection Bias)</string>
+    <string name="overlay_no_trigger">Kein aktiver Trigger vorhanden.</string>
+    <string name="overlay_close">Schließen</string>
+    <string name="overlay_actual_sender">Tatsächlicher Absender: %s</string>
+    <string name="overlay_resolution_metrics">Basisrate P(c): %1$.1f%% • Surprisal: %2$.2f bits • Brier: %3$.3f</string>
+    <string name="overlay_continue">Weiter</string>
+
+    <string name="picker_title">Kontakt auswählen</string>
+    <string name="picker_search_label">Name suchen oder eingeben</string>
+    <string name="picker_add_custom">\"%s\" hinzufügen</string>
+    <string name="picker_grant_contacts">Telefonbuch-Zugriff erlauben</string>
+
+    <string name="arena_title">Serverlose P2P-Arena (NSD + TCP)</string>
+    <string name="arena_status_line">Mein Elo: %1$.0f • Alias: %2$s • Port: %3$s</string>
+    <string name="arena_p2p_start">P2P starten</string>
+    <string name="arena_p2p_stop">P2P stoppen</string>
+    <string name="arena_peer_hint">Peer IP:Port (z. B. 192.168.178.50:41234)</string>
+    <string name="arena_sync">Sync</string>
+    <string name="arena_connected_peers">Verbundene Peers (%d):</string>
+    <string name="arena_share_title">Anonymisierten Tipp ins P2P-Netz teilen</string>
+    <string name="arena_share_tip_hint">Freitext-Tipp (z. B. Paketdienst)</string>
+    <string name="arena_share_summary_hint">Anonymisierte Auflösung (ohne Klarnamen)</string>
+    <string name="arena_share_send">An alle Peers senden</string>
+    <string name="arena_decoy_title">1-aus-4 Decoy-Matching (25% Zufall, Barnum-frei):</string>
+    <string name="arena_vote_hit">Richtig zugeordnet! P2P-Vote gesendet (Elo: %1$.0f → %2$.0f)</string>
+    <string name="arena_vote_miss">Falsch (Decoy gewählt). P2P-Vote gesendet (Elo: %1$.0f → %2$.0f)</string>
+
+    <string name="setup_overlay_title">1. Overlay-Berechtigung (SYSTEM_ALERT_WINDOW)</string>
+    <string name="setup_listener_title">2. Benachrichtigungszugriff (NotificationListenerService)</string>
+    <string name="setup_status_active">Status: Aktiv</string>
+    <string name="setup_status_inactive">Status: Nicht erteilt</string>
+    <string name="setup_open_overlay">Overlay-Einstellungen öffnen</string>
+    <string name="setup_open_listener">Benachrichtigungszugriff öffnen</string>
+    <string name="setup_categories_title">3. Benachrichtigungs-Kategorien (Sane Defaults)</string>
+    <string name="setup_categories_desc">Steuert für alle Telefon-, Messenger- &amp; Social-Apps, welche Ereignisse das Overlay auslösen (ohne Proxy-Rolle).</string>
+    <string name="cat_calls_title">Anrufe, Video- &amp; Gruppenanrufe</string>
+    <string name="cat_calls_sub">Standard: AN (Telefon, WhatsApp, Signal, Telegram, Messenger…)</string>
+    <string name="cat_msgs_title">SMS &amp; Direktnachrichten (DMs)</string>
+    <string name="cat_msgs_sub">Standard: AN (SMS, WhatsApp, Signal, Telegram, Instagram/FB DM…)</string>
+    <string name="cat_social_title">Social-Kommentare &amp; Likes</string>
+    <string name="cat_social_sub">Standard: AUS (Facebook-Kommentare, Instagram-Likes, Feed)</string>
+    <string name="cat_status_title">Status-Updates &amp; Hintergrund</string>
+    <string name="cat_status_sub">Standard: AUS (Stories, Status, Hintergrund-Sync)</string>
+
+    <string name="update_title">Update verfügbar (%s)</string>
+    <string name="update_body">Eine neue Version (%s) von Psi-Proof me wrong ist auf GitHub verfügbar.</string>
+    <string name="update_download">Herunterladen</string>
+    <string name="update_later">Später</string>
+</resources>

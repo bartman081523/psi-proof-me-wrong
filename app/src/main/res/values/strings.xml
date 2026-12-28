@@ -1,4 +1,100 @@
 <resources>
     <string name="app_name">Psi-Proof me wrong</string>
-    <string name="notification_listener_label">Psi-Proof me wrong (Benachrichtigungs-Schild)</string>
+    <string name="notification_listener_label">Psi-Proof me wrong (Notification Shield)</string>
+    <string name="shield_notification_text">Psi shield active</string>
+    <string name="shield_loading_text">Psi Shield active — loading prediction…</string>
+
+    <string name="tab_stats">Stats</string>
+    <string name="tab_log">Log</string>
+    <string name="tab_arena">Arena</string>
+    <string name="tab_setup">Setup</string>
+
+    <string name="cumulative_z_score">Cumulative Z-Score: %+.2f</string>
+    <string name="events_summary">Events: %1$d (Resolved: %2$d, Skipped: %3$d)</string>
+    <string name="rates_summary">Hit rate: %1$.1f%% • Freq baseline: %2$.1f%% • Random: %3$.1f%%</string>
+    <string name="metrics_summary">Avg Surprisal: %1$.2f bits • Avg Brier: %2$.3f • Skip: %3$.1f%%</string>
+
+    <string name="card_messages">Messages</string>
+    <string name="card_calls">Calls</string>
+    <string name="card_high_conf">Gut Feeling</string>
+    <string name="card_low_conf">Guessed</string>
+    <string name="stat_trials">Trials: %d</string>
+    <string name="stat_hit_rate">Hit: %.1f%%</string>
+    <string name="stat_z">Z: %+.2f</string>
+
+    <string name="test_simulator">Test Simulator</string>
+    <string name="btn_test_message">Test Message</string>
+    <string name="btn_test_call">Test Call</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_export_json">Export JSON</string>
+    <string name="export_csv_saved">CSV saved: %1$s (%2$d entries)</string>
+    <string name="export_json_saved">JSON saved: %1$s (%2$d entries)</string>
+
+    <string name="log_empty">No events logged yet. Use \"Test Simulator\" in the Stats tab.</string>
+    <string name="badge_skip">SKIP</string>
+    <string name="badge_hit">HIT</string>
+    <string name="badge_miss">MISS</string>
+    <string name="log_prior_line">%1$s • Prior P(c)=%2$.1f%% • Surprisal=%3$.2f bits</string>
+    <string name="log_freetext">Free text: \"%s\"</string>
+
+    <string name="overlay_incoming_call">Incoming Call</string>
+    <string name="overlay_incoming_message">Incoming Message</string>
+    <string name="overlay_skip">Skip</string>
+    <string name="overlay_prompt_subtitle">Who is reaching out? (Multi-select Top-K, 1st choice = full weight)</string>
+    <string name="overlay_add_contact">+ Contact</string>
+    <string name="overlay_no_history">No contact history yet. Tap \"+ Contact\", choose \"Someone else\", or enter a free-text impression.</string>
+    <string name="overlay_other_unknown">Someone else / Unknown</string>
+    <string name="overlay_freetext_label">Free-text impression (e.g. scam call, delivery)</string>
+    <string name="overlay_confidence">Confidence</string>
+    <string name="overlay_conf_low">Guessed (low)</string>
+    <string name="overlay_conf_high">Gut feeling (high)</string>
+    <string name="overlay_submit">Reveal &amp; Check</string>
+    <string name="overlay_log_skip">Log as Skip (prevent selection bias)</string>
+    <string name="overlay_no_trigger">No active trigger.</string>
+    <string name="overlay_close">Close</string>
+    <string name="overlay_actual_sender">Actual sender: %s</string>
+    <string name="overlay_resolution_metrics">Prior P(c): %1$.1f%% • Surprisal: %2$.2f bits • Brier: %3$.3f</string>
+    <string name="overlay_continue">Continue</string>
+
+    <string name="picker_title">Select Contact</string>
+    <string name="picker_search_label">Search or enter name</string>
+    <string name="picker_add_custom">Add \"%s\"</string>
+    <string name="picker_grant_contacts">Allow Contacts Access</string>
+
+    <string name="arena_title">Serverless P2P Arena (NSD + TCP)</string>
+    <string name="arena_status_line">My Elo: %1$.0f • Alias: %2$s • Port: %3$s</string>
+    <string name="arena_p2p_start">Start P2P</string>
+    <string name="arena_p2p_stop">Stop P2P</string>
+    <string name="arena_peer_hint">Peer IP:Port (e.g. 192.168.178.50:41234)</string>
+    <string name="arena_sync">Sync</string>
+    <string name="arena_connected_peers">Connected Peers (%d):</string>
+    <string name="arena_share_title">Share Anonymized Tip via P2P</string>
+    <string name="arena_share_tip_hint">Free-text tip (e.g. parcel courier)</string>
+    <string name="arena_share_summary_hint">Anonymized resolution (no real names)</string>
+    <string name="arena_share_send">Broadcast to Peers</string>
+    <string name="arena_decoy_title">1-of-4 Decoy Matching (25% chance, Barnum-free):</string>
+    <string name="arena_vote_hit">Correct match! P2P vote sent (Elo: %1$.0f → %2$.0f)</string>
+    <string name="arena_vote_miss">Wrong (decoy picked). P2P vote sent (Elo: %1$.0f → %2$.0f)</string>
+
+    <string name="setup_overlay_title">1. Overlay Permission (SYSTEM_ALERT_WINDOW)</string>
+    <string name="setup_listener_title">2. Notification Access (NotificationListenerService)</string>
+    <string name="setup_status_active">Status: Active</string>
+    <string name="setup_status_inactive">Status: Not granted</string>
+    <string name="setup_open_overlay">Open Overlay Settings</string>
+    <string name="setup_open_listener">Open Notification Access</string>
+    <string name="setup_categories_title">3. Notification Categories (Sane Defaults)</string>
+    <string name="setup_categories_desc">Controls which events across phone, messaging, and social apps trigger the overlay (no proxy role needed).</string>
+    <string name="cat_calls_title">Calls, Video &amp; Group Calls</string>
+    <string name="cat_calls_sub">Default: ON (Phone, WhatsApp, Signal, Telegram, Messenger…)</string>
+    <string name="cat_msgs_title">SMS &amp; Direct Messages (DMs)</string>
+    <string name="cat_msgs_sub">Default: ON (SMS, WhatsApp, Signal, Telegram, IG/FB DM…)</string>
+    <string name="cat_social_title">Social Comments &amp; Likes</string>
+    <string name="cat_social_sub">Default: OFF (Facebook comments, Instagram likes, feed)</string>
+    <string name="cat_status_title">Status Updates &amp; Background</string>
+    <string name="cat_status_sub">Default: OFF (Stories, status, background sync)</string>
+
+    <string name="update_title">Update available (%s)</string>
+    <string name="update_body">A newer version (%s) of Psi-Proof me wrong is available on GitHub.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
 </resources>

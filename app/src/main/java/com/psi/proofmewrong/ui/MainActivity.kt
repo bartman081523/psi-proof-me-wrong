@@ -1,6 +1,5 @@
 package com.psi.proofmewrong.ui
 
-import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -9,7 +8,10 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,36 +21,51 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
+import com.psi.proofmewrong.BuildConfig
 import com.psi.proofmewrong.PsiApplication
+import com.psi.proofmewrong.R
 import com.psi.proofmewrong.data.ExportFormatter
+import com.psi.proofmewrong.data.NotificationFilterPrefs
 import com.psi.proofmewrong.domain.ArenaEloEngine
 import com.psi.proofmewrong.domain.DashboardSummary
 import com.psi.proofmewrong.domain.EventCategory
@@ -57,9 +74,14 @@ import com.psi.proofmewrong.domain.EventType
 import com.psi.proofmewrong.domain.PendingTrigger
 import com.psi.proofmewrong.domain.PsiTrialRecord
 import com.psi.proofmewrong.domain.StatisticalEngine
+import com.psi.proofmewrong.p2p.P2pArenaNode
+import com.psi.proofmewrong.p2p.P2pArenaProtocol
 import com.psi.proofmewrong.service.PsiNotificationListenerService
 import com.psi.proofmewrong.ui.theme.PsiTheme
+import com.psi.proofmewrong.utils.UpdateChecker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,15 +103,13 @@ class MainActivity : ComponentActivity() {
                 }
                 var selectedTab by remember { mutableIntStateOf(0) }
                 var exportMessage by remember { mutableStateOf<String?>(null) }
-                var availableUpdate by remember { mutableStateOf<com.psi.proofmewrong.utils.UpdateChecker.ReleaseInfo?>(null) }
+                var availableUpdate by remember { mutableStateOf<UpdateChecker.ReleaseInfo?>(null) }
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
 
                 LaunchedEffect(Unit) {
-                    availableUpdate = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        com.psi.proofmewrong.utils.UpdateChecker.checkForUpdate(
-                            com.psi.proofmewrong.BuildConfig.VERSION_NAME
-                        )
+                    availableUpdate = withContext(Dispatchers.IO) {
+                        UpdateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
                     }
                 }
 
@@ -97,62 +117,69 @@ class MainActivity : ComponentActivity() {
                     val release = availableUpdate!!
                     AlertDialog(
                         onDismissRequest = { availableUpdate = null },
-                        title = { Text("Update verfügbar (${release.tagName})") },
-                        text = {
-                            Text("Eine neue Version (${release.versionName}) von Psi-Proof me wrong ist auf GitHub verfügbar.")
-                        },
+                        title = { Text(stringResource(R.string.update_title, release.tagName)) },
+                        text = { Text(stringResource(R.string.update_body, release.versionName)) },
                         confirmButton = {
                             Button(onClick = {
                                 val intent = Intent(
                                     Intent.ACTION_VIEW,
-                                    Uri.parse(com.psi.proofmewrong.utils.UpdateChecker.RELEASES_PAGE_URL)
+                                    Uri.parse(UpdateChecker.RELEASES_PAGE_URL)
                                 )
                                 context.startActivity(intent)
                                 availableUpdate = null
                             }) {
-                                Text("Herunterladen")
+                                Text(stringResource(R.string.update_download))
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { availableUpdate = null }) {
-                                Text("Später")
+                                Text(stringResource(R.string.update_later))
                             }
                         }
                     )
                 }
 
                 Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
                     topBar = {
                         @OptIn(ExperimentalMaterial3Api::class)
                         TopAppBar(
-                            title = { Text("Psi-Proof me wrong") }
+                            title = {
+                                Text(
+                                    stringResource(R.string.app_name),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.background
+                            )
                         )
                     },
                     bottomBar = {
-                        NavigationBar {
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                             NavigationBarItem(
                                 selected = selectedTab == 0,
                                 onClick = { selectedTab = 0 },
-                                icon = { Text("Σ") },
-                                label = { Text("Statistik") }
+                                icon = { Icon(Icons.Default.Analytics, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_stats)) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
-                                icon = { Text("≡") },
-                                label = { Text("Protokoll") }
+                                icon = { Icon(Icons.Default.History, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_log)) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 2,
                                 onClick = { selectedTab = 2 },
-                                icon = { Text("⚔") },
-                                label = { Text("Arena") }
+                                icon = { Icon(Icons.Default.Hub, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_arena)) }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 3,
                                 onClick = { selectedTab = 3 },
-                                icon = { Text("⚙") },
-                                label = { Text("Setup") }
+                                icon = { Icon(Icons.Default.Tune, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_setup)) }
                             )
                         }
                     }
@@ -195,7 +222,11 @@ class MainActivity : ComponentActivity() {
                                         val all = repository.getAllRecords()
                                         val file = File(context.filesDir, "psi_trials_export.csv")
                                         file.writeText(ExportFormatter.toCsv(all))
-                                        exportMessage = "CSV gespeichert: ${file.absolutePath} (${all.size} Einträge)"
+                                        exportMessage = context.getString(
+                                            R.string.export_csv_saved,
+                                            file.absolutePath,
+                                            all.size
+                                        )
                                     }
                                 },
                                 onExportJson = {
@@ -203,7 +234,11 @@ class MainActivity : ComponentActivity() {
                                         val all = repository.getAllRecords()
                                         val file = File(context.filesDir, "psi_trials_export.json")
                                         file.writeText(ExportFormatter.toJson(all))
-                                        exportMessage = "JSON gespeichert: ${file.absolutePath} (${all.size} Einträge)"
+                                        exportMessage = context.getString(
+                                            R.string.export_json_saved,
+                                            file.absolutePath,
+                                            all.size
+                                        )
                                     }
                                 }
                             )
@@ -232,55 +267,71 @@ private fun DashboardTab(
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF1F2D6B), Color(0xFF121C3D))
+                        )
+                    )
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
-                        text = String.format(Locale.US, "Kumulativer Z-Score: %+.2f", summary.cumulativeZScore),
+                        text = stringResource(R.string.cumulative_z_score, summary.cumulativeZScore),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                     Text(
-                        text = "Events: ${summary.totalEvents} (Aufgelöst: ${summary.resolvedTrials}, Übersprungen: ${summary.skippedTrials})",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(
+                            R.string.events_summary,
+                            summary.totalEvents,
+                            summary.resolvedTrials,
+                            summary.skippedTrials
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFD5DCFA)
                     )
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "Trefferquote: %.1f%% | Frequenz-Baseline: %.1f%% | Zufalls-Baseline: %.1f%%",
+                        text = stringResource(
+                            R.string.rates_summary,
                             summary.hitRate * 100.0,
                             summary.frequencyBaselineRate * 100.0,
                             summary.randomBaselineRate * 100.0
                         ),
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFB5C0EB)
                     )
                     Text(
-                        text = String.format(
-                            Locale.US,
-                            "Ø Surprisal: %.2f bits | Ø Brier-Score: %.3f | Skip-Rate: %.1f%%",
+                        text = stringResource(
+                            R.string.metrics_summary,
                             summary.meanSurprisalBits,
                             summary.meanBrierScore,
                             summary.skipRate * 100.0
                         ),
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFB5C0EB)
                     )
                 }
             }
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 StatCard(
-                    title = "Nachrichten",
+                    title = stringResource(R.string.card_messages),
                     trials = summary.messageStats.totalTrials,
                     hitRate = summary.messageStats.hitRate,
                     zScore = summary.messageStats.zScore,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
-                    title = "Anrufe",
+                    title = stringResource(R.string.card_calls),
                     trials = summary.callStats.totalTrials,
                     hitRate = summary.callStats.hitRate,
                     zScore = summary.callStats.zScore,
@@ -290,16 +341,16 @@ private fun DashboardTab(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 StatCard(
-                    title = "Bauchgefühl",
+                    title = stringResource(R.string.card_high_conf),
                     trials = summary.highConfidenceStats.totalTrials,
                     hitRate = summary.highConfidenceStats.hitRate,
                     zScore = summary.highConfidenceStats.zScore,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
-                    title = "Geraten",
+                    title = stringResource(R.string.card_low_conf),
                     trials = summary.lowConfidenceStats.totalTrials,
                     hitRate = summary.lowConfidenceStats.hitRate,
                     zScore = summary.lowConfidenceStats.zScore,
@@ -309,23 +360,31 @@ private fun DashboardTab(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Test-Simulator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(R.string.test_simulator),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { onSimulateTrigger(EventType.MESSAGE) }, modifier = Modifier.weight(1f)) {
-                            Text("Nachricht testen")
+                            Text(stringResource(R.string.btn_test_message))
                         }
                         Button(onClick = { onSimulateTrigger(EventType.CALL) }, modifier = Modifier.weight(1f)) {
-                            Text("Anruf testen")
+                            Text(stringResource(R.string.btn_test_call))
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onExportCsv, modifier = Modifier.weight(1f)) {
-                            Text("Export CSV")
+                            Text(stringResource(R.string.btn_export_csv))
                         }
                         OutlinedButton(onClick = onExportJson, modifier = Modifier.weight(1f)) {
-                            Text("Export JSON")
+                            Text(stringResource(R.string.btn_export_json))
                         }
                     }
                     if (exportMessage != null) {
@@ -351,17 +410,19 @@ private fun StatCard(
     zScore: Double,
     modifier: Modifier = Modifier
 ) {
-    Card(modifier = modifier) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Card(
+        modifier = modifier,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text("Trials: $trials", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.stat_trials, trials), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.stat_hit_rate, hitRate * 100.0), style = MaterialTheme.typography.bodySmall)
             Text(
-                String.format(Locale.US, "Treffer: %.1f%%", hitRate * 100.0),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                String.format(Locale.US, "Z: %+.2f", zScore),
+                stringResource(R.string.stat_z, zScore),
                 style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
             )
         }
@@ -377,15 +438,20 @@ private fun LogTab(records: List<PsiTrialRecord>) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                "Noch keine Events protokolliert. Nutze \"Test-Simulator\" im Statistik-Tab.",
-                style = MaterialTheme.typography.bodyMedium
+                stringResource(R.string.log_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(records, key = { it.id }) { item ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
@@ -393,9 +459,9 @@ private fun LogTab(records: List<PsiTrialRecord>) {
                             fontWeight = FontWeight.Bold
                         )
                         val badge = when {
-                            item.status == EventStatus.SKIPPED -> "SKIP"
-                            item.isBinaryHit -> "TREFFER"
-                            else -> "DANEBEN"
+                            item.status == EventStatus.SKIPPED -> stringResource(R.string.badge_skip)
+                            item.isBinaryHit -> stringResource(R.string.badge_hit)
+                            else -> stringResource(R.string.badge_miss)
                         }
                         Text(
                             text = badge,
@@ -408,12 +474,20 @@ private fun LogTab(records: List<PsiTrialRecord>) {
                         )
                     }
                     Text(
-                        text = "${formatter.format(Date(item.timestampMillis))} • Prior P(c)=${String.format(Locale.US, "%.1f%%", item.actualPrior * 100.0)} • Surprisal=${String.format(Locale.US, "%.2f", item.surprisalBits)} bits",
+                        text = stringResource(
+                            R.string.log_prior_line,
+                            formatter.format(Date(item.timestampMillis)),
+                            item.actualPrior * 100.0,
+                            item.surprisalBits
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (item.freeTextGuess.isNotBlank()) {
-                        Text("Freitext: \"${item.freeTextGuess}\"", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.log_freetext, item.freeTextGuess),
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
@@ -422,7 +496,7 @@ private fun LogTab(records: List<PsiTrialRecord>) {
 }
 
 @Composable
-private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
+private fun ArenaDemoTab(p2pNode: P2pArenaNode) {
     val isRunning by p2pNode.isRunning.collectAsState()
     val listenPort by p2pNode.listenPort.collectAsState()
     val peers by p2pNode.peers.collectAsState()
@@ -451,7 +525,7 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
             ArenaEloEngine.AnonymizedEvent(
                 eventId = "true_$round",
                 category = EventCategory.UNKNOWN_SPAM,
-                summary = "Anonymer Anruf von ausländischer Vorwahl (+44) – Phishing-Verdacht",
+                summary = "Anonymous foreign call (+44) — suspected phishing",
                 priorProbability = 0.04
             )
         }
@@ -461,30 +535,35 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
             ArenaEloEngine.AnonymizedEvent(it.itemId, it.category, it.anonymizedSummary, it.priorProbability)
         }
         val fallback = listOf(
-            ArenaEloEngine.AnonymizedEvent("d1_$round", EventCategory.DELIVERY, "DHL-Paketbote klingelt wegen Abstellgenehmigung", 0.12),
-            ArenaEloEngine.AnonymizedEvent("d2_$round", EventCategory.FAMILY_DAILY, "Kurze Frage zum Abendessen aus der Familie", 0.35),
-            ArenaEloEngine.AnonymizedEvent("d3_$round", EventCategory.WORK_URGENT, "Rückfrage zu Projekt-Deadline vom Team", 0.22)
+            ArenaEloEngine.AnonymizedEvent("d1_$round", EventCategory.DELIVERY, "Parcel courier ringing at the door", 0.12),
+            ArenaEloEngine.AnonymizedEvent("d2_$round", EventCategory.FAMILY_DAILY, "Quick dinner question from family", 0.35),
+            ArenaEloEngine.AnonymizedEvent("d3_$round", EventCategory.WORK_URGENT, "Urgent project deadline follow-up", 0.22)
         )
         (peerDecoys + fallback).take(3)
     }
     val challenge = remember(round, trueEvent, decoys) {
         ArenaEloEngine.createDecoyChallenge(
             challengeId = "ch_${trueEvent.eventId}_$round",
-            freeTextTip = activeItem?.freeTextTip ?: "Scam-Anruf aus dem Ausland",
+            freeTextTip = activeItem?.freeTextTip ?: "Scam call from abroad",
             trueEvent = trueEvent,
             decoyPool = decoys
         )
     }
 
+    val context = LocalContext.current
+
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Serverlose P2P-Arena (NSD + TCP)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.arena_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        String.format(
-                            Locale.US,
-                            "Mein Elo: %.0f | Alias: %s | Port: %s",
+                        stringResource(
+                            R.string.arena_status_line,
                             localElo,
                             p2pNode.localAlias,
                             if (listenPort > 0) listenPort.toString() else "—"
@@ -493,19 +572,20 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Text(statusLog, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { if (isRunning) p2pNode.stop() else p2pNode.start() },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(if (isRunning) "P2P stoppen" else "P2P starten")
-                        }
+                    Button(
+                        onClick = { if (isRunning) p2pNode.stop() else p2pNode.start() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (isRunning) stringResource(R.string.arena_p2p_stop)
+                            else stringResource(R.string.arena_p2p_start)
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.OutlinedTextField(
+                        OutlinedTextField(
                             value = manualAddress,
                             onValueChange = { manualAddress = it },
-                            label = { Text("Peer IP:Port (z. B. 192.168.178.50:41234)") },
+                            label = { Text(stringResource(R.string.arena_peer_hint)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -520,11 +600,15 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
                             },
                             enabled = isRunning && manualAddress.contains(":")
                         ) {
-                            Text("Sync")
+                            Text(stringResource(R.string.arena_sync))
                         }
                     }
                     if (peers.isNotEmpty()) {
-                        Text("Verbundene Peers (${peers.size}):", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.arena_connected_peers, peers.size),
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         peers.forEach { p ->
                             val elo = peerElos[p.peerId] ?: p.playerElo
                             Text(
@@ -538,27 +622,31 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Anonymisierten Tipp ins P2P-Netz teilen", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    androidx.compose.material3.OutlinedTextField(
+                    Text(stringResource(R.string.arena_share_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
                         value = shareTipText,
                         onValueChange = { shareTipText = it },
-                        label = { Text("Freitext-Tipp (z. B. Paketdienst)") },
+                        label = { Text(stringResource(R.string.arena_share_tip_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    androidx.compose.material3.OutlinedTextField(
+                    OutlinedTextField(
                         value = shareSummaryText,
                         onValueChange = { shareSummaryText = it },
-                        label = { Text("Anonymisierte Auflösung (ohne Klarnamen)") },
+                        label = { Text(stringResource(R.string.arena_share_summary_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
                         onClick = {
                             p2pNode.publishItem(
-                                com.psi.proofmewrong.p2p.P2pArenaProtocol.SharedArenaItem(
+                                P2pArenaProtocol.SharedArenaItem(
                                     itemId = UUID.randomUUID().toString(),
                                     authorPeerId = p2pNode.localPeerId,
                                     authorAlias = p2pNode.localAlias,
@@ -575,7 +663,7 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
                         enabled = shareTipText.isNotBlank() && shareSummaryText.isNotBlank(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("An alle Peers senden")
+                        Text(stringResource(R.string.arena_share_send))
                     }
                 }
             }
@@ -587,7 +675,7 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("1-aus-4 Decoy-Matching (25% Zufall, Barnum-frei):", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.arena_decoy_title), style = MaterialTheme.typography.labelLarge)
                     Text("\"${challenge.freeTextTip}\"", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -599,7 +687,7 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
                     val isHit = option.eventId == challenge.trueEvent.eventId
                     if (activeItem != null) {
                         p2pNode.publishVote(
-                            com.psi.proofmewrong.p2p.P2pArenaProtocol.P2pVote(
+                            P2pArenaProtocol.P2pVote(
                                 voteId = UUID.randomUUID().toString(),
                                 itemId = activeItem.itemId,
                                 voterPeerId = p2pNode.localPeerId,
@@ -612,9 +700,9 @@ private fun ArenaDemoTab(p2pNode: com.psi.proofmewrong.p2p.P2pArenaNode) {
                     val diff = ArenaEloEngine.eventDifficultyRating(challenge.trueEvent.priorProbability)
                     val newElo = ArenaEloEngine.updatePlayerVsEventElo(localElo, diff, isHit)
                     lastResult = if (isHit) {
-                        String.format(Locale.US, "Richtig zugeordnet! P2P-Vote gesendet (Elo: %.0f → %.0f)", localElo, newElo)
+                        context.getString(R.string.arena_vote_hit, localElo, newElo)
                     } else {
-                        String.format(Locale.US, "Falsch (Decoy gewählt). P2P-Vote gesendet (Elo: %.0f → %.0f)", localElo, newElo)
+                        context.getString(R.string.arena_vote_miss, localElo, newElo)
                     }
                     round += 1
                 },
@@ -644,15 +732,22 @@ private fun SetupTab(context: Context) {
     val listenerComponent = ComponentName(context, PsiNotificationListenerService::class.java).flattenToString()
     val isListenerEnabled = enabledListeners.contains(listenerComponent)
     var filterConfig by remember {
-        mutableStateOf(com.psi.proofmewrong.data.NotificationFilterPrefs.load(context))
+        mutableStateOf(NotificationFilterPrefs.load(context))
     }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("1. Overlay-Berechtigung (SYSTEM_ALERT_WINDOW)", fontWeight = FontWeight.Bold)
-                    Text(if (canDrawOverlays) "Status: Aktiv" else "Status: Nicht erteilt")
+                    Text(stringResource(R.string.setup_overlay_title), fontWeight = FontWeight.Bold)
+                    Text(
+                        if (canDrawOverlays) stringResource(R.string.setup_status_active)
+                        else stringResource(R.string.setup_status_inactive)
+                    )
                     Button(onClick = {
                         val intent = Intent(
                             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -660,69 +755,80 @@ private fun SetupTab(context: Context) {
                         )
                         context.startActivity(intent)
                     }) {
-                        Text("Overlay-Einstellungen öffnen")
+                        Text(stringResource(R.string.setup_open_overlay))
                     }
                 }
             }
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("2. Benachrichtigungszugriff (NotificationListenerService)", fontWeight = FontWeight.Bold)
-                    Text(if (isListenerEnabled) "Status: Aktiv" else "Status: Nicht aktiviert")
+                    Text(stringResource(R.string.setup_listener_title), fontWeight = FontWeight.Bold)
+                    Text(
+                        if (isListenerEnabled) stringResource(R.string.setup_status_active)
+                        else stringResource(R.string.setup_status_inactive)
+                    )
                     Button(onClick = {
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     }) {
-                        Text("Benachrichtigungszugriff öffnen")
+                        Text(stringResource(R.string.setup_open_listener))
                     }
                 }
             }
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("3. Benachrichtigungs-Kategorien (Sane Defaults)", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.setup_categories_title), fontWeight = FontWeight.Bold)
                     Text(
-                        "Steuert für alle Telefon-, Messenger- & Social-Apps, welche Ereignisse das Overlay auslösen (ohne Proxy-Rolle).",
+                        stringResource(R.string.setup_categories_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     FilterToggleRow(
-                        title = "Anrufe, Video- & Gruppenanrufe",
-                        subtitle = "Standard: AN (Telefon, WhatsApp, Signal, Telegram, Messenger...)",
+                        title = stringResource(R.string.cat_calls_title),
+                        subtitle = stringResource(R.string.cat_calls_sub),
                         checked = filterConfig.interceptCalls,
                         onCheckedChange = {
                             filterConfig = filterConfig.copy(interceptCalls = it)
-                            com.psi.proofmewrong.data.NotificationFilterPrefs.save(context, filterConfig)
+                            NotificationFilterPrefs.save(context, filterConfig)
                         }
                     )
                     FilterToggleRow(
-                        title = "SMS & Direktnachrichten (DMs)",
-                        subtitle = "Standard: AN (SMS, WhatsApp, Signal, Telegram, Instagram/FB DM...)",
+                        title = stringResource(R.string.cat_msgs_title),
+                        subtitle = stringResource(R.string.cat_msgs_sub),
                         checked = filterConfig.interceptMessages,
                         onCheckedChange = {
                             filterConfig = filterConfig.copy(interceptMessages = it)
-                            com.psi.proofmewrong.data.NotificationFilterPrefs.save(context, filterConfig)
+                            NotificationFilterPrefs.save(context, filterConfig)
                         }
                     )
                     FilterToggleRow(
-                        title = "Social-Kommentare & Likes",
-                        subtitle = "Standard: AUS (Facebook-Kommentare, Instagram-Likes, Feed)",
+                        title = stringResource(R.string.cat_social_title),
+                        subtitle = stringResource(R.string.cat_social_sub),
                         checked = filterConfig.interceptSocialComments,
                         onCheckedChange = {
                             filterConfig = filterConfig.copy(interceptSocialComments = it)
-                            com.psi.proofmewrong.data.NotificationFilterPrefs.save(context, filterConfig)
+                            NotificationFilterPrefs.save(context, filterConfig)
                         }
                     )
                     FilterToggleRow(
-                        title = "Status-Updates & Hintergrund",
-                        subtitle = "Standard: AUS (Stories, Status, 'Nachrichten werden abgerufen')",
+                        title = stringResource(R.string.cat_status_title),
+                        subtitle = stringResource(R.string.cat_status_sub),
                         checked = filterConfig.interceptStatusUpdates,
                         onCheckedChange = {
                             filterConfig = filterConfig.copy(interceptStatusUpdates = it)
-                            com.psi.proofmewrong.data.NotificationFilterPrefs.save(context, filterConfig)
+                            NotificationFilterPrefs.save(context, filterConfig)
                         }
                     )
                 }
@@ -748,7 +854,7 @@ private fun FilterToggleRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        androidx.compose.material3.Switch(
+        Switch(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
