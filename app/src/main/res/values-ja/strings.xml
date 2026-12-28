@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Psi - Proof me wrong</string>
-    <string name="notification_listener_label">Psi - Proof me wrong (通知シールド)</string>
+    <string name="app_name">Psi-Connection – Proof me wrong</string>
+    <string name="notification_listener_label">Psi-Connection – Proof me wrong (通知シールド)</string>
     <string name="shield_notification_text">Psiシールド有効</string>
     <string name="shield_loading_text">Psiシールド有効 — 読み込み中…</string>
     <string name="tab_stats">統計</string>
@@ -87,4 +87,9 @@
     <string name="update_body">新しいバージョン (%s) がGitHubで利用可能です。</string>
     <string name="update_download">ダウンロード</string>
     <string name="update_later">後で</string>
+    <string name="arena_nickname_label">Player Nickname</string>
+    <string name="arena_nickname_roll">Roll</string>
+    <string name="arena_nickname_save">Save</string>
+    <string name="arena_leaderboard_title">P2P Leaderboard (Decentralized)</string>
+    <string name="arena_leaderboard_row">#%1$d %2$s • Elo %3$.0f • Z %4$+.2f • %5$.0f%%</string>
 </resources>

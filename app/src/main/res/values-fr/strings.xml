@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Psi - Proof me wrong</string>
-    <string name="notification_listener_label">Psi - Proof me wrong (Bouclier de notifications)</string>
+    <string name="app_name">Psi-Connection – Proof me wrong</string>
+    <string name="notification_listener_label">Psi-Connection – Proof me wrong (Bouclier de notifications)</string>
     <string name="shield_notification_text">Bouclier Psi actif</string>
     <string name="shield_loading_text">Bouclier Psi actif — chargement…</string>
     <string name="tab_stats">Stats</string>
@@ -87,4 +87,9 @@
     <string name="update_body">Une nouvelle version (%s) est disponible sur GitHub.</string>
     <string name="update_download">Télécharger</string>
     <string name="update_later">Plus tard</string>
+    <string name="arena_nickname_label">Player Nickname</string>
+    <string name="arena_nickname_roll">Roll</string>
+    <string name="arena_nickname_save">Save</string>
+    <string name="arena_leaderboard_title">P2P Leaderboard (Decentralized)</string>
+    <string name="arena_leaderboard_row">#%1$d %2$s • Elo %3$.0f • Z %4$+.2f • %5$.0f%%</string>
 </resources>

@@ -3,7 +3,7 @@ package com.psi.proofmewrong.p2p
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import android.os.Build
+import com.psi.proofmewrong.p2p.P2pArenaProtocol.LeaderboardEntry
 import com.psi.proofmewrong.p2p.P2pArenaProtocol.P2pArenaState
 import com.psi.proofmewrong.p2p.P2pArenaProtocol.P2pVote
 import com.psi.proofmewrong.p2p.P2pArenaProtocol.PeerInfo
@@ -26,13 +26,17 @@ import java.util.UUID
 
 /**
  * Serverless P2P node using Android NsdManager (mDNS `_psiarena._tcp.`) + direct TCP sockets.
- * Also supports manual `host:port` peer connections (for VPN/Tailscale or hotspot setups).
+ * Exchanges decentralized leaderboard standings (nickname, Elo, Z-score, hit rate)
+ * and anonymized items across peers without a central server.
  */
 class P2pArenaNode(context: Context) {
 
     companion object {
         private const val SERVICE_TYPE = "_psiarena._tcp."
         private const val SERVICE_NAME_PREFIX = "PsiArena-"
+        private const val PREFS_NAME = "psi_p2p_prefs"
+        private const val KEY_PEER_ID = "peer_id"
+        private const val KEY_NICKNAME = "player_nickname"
     }
 
     private val appContext = context.applicationContext
@@ -40,7 +44,11 @@ class P2pArenaNode(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val localPeerId: String = loadOrCreatePeerId()
-    val localAlias: String = Build.MODEL ?: "Android-Peer"
+
+    private val _nickname = MutableStateFlow(loadOrCreateNickname())
+    val nickname: StateFlow<String> = _nickname.asStateFlow()
+
+    val localAlias: String get() = _nickname.value
 
     private val arenaState = P2pArenaState()
 
@@ -58,6 +66,9 @@ class P2pArenaNode(context: Context) {
     private val _peers = MutableStateFlow<List<PeerInfo>>(emptyList())
     val peers: StateFlow<List<PeerInfo>> = _peers.asStateFlow()
 
+    private val _leaderboard = MutableStateFlow<List<LeaderboardEntry>>(emptyList())
+    val leaderboard: StateFlow<List<LeaderboardEntry>> = _leaderboard.asStateFlow()
+
     private val _sharedItems = MutableStateFlow<List<SharedArenaItem>>(emptyList())
     val sharedItems: StateFlow<List<SharedArenaItem>> = _sharedItems.asStateFlow()
 
@@ -69,6 +80,52 @@ class P2pArenaNode(context: Context) {
 
     private val knownPeers = LinkedHashMap<String, PeerInfo>()
 
+    init {
+        publishLocalScore(elo = 1200.0, zScore = 0.0, hitRate = 0.0, resolvedTrials = 0)
+    }
+
+    fun setNickname(newNickname: String) {
+        val cleaned = newNickname.trim().take(24)
+        if (cleaned.isEmpty()) return
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_NICKNAME, cleaned)
+            .apply()
+        _nickname.value = cleaned
+        val existing = synchronized(arenaState) { arenaState.leaderboard[localPeerId] }
+        publishLocalScore(
+            elo = existing?.elo ?: 1200.0,
+            zScore = existing?.zScore ?: 0.0,
+            hitRate = existing?.hitRate ?: 0.0,
+            resolvedTrials = existing?.resolvedTrials ?: 0
+        )
+    }
+
+    fun rerollNickname(): String {
+        val generated = NicknameGenerator.generate()
+        setNickname(generated)
+        return generated
+    }
+
+    fun publishLocalScore(elo: Double, zScore: Double, hitRate: Double, resolvedTrials: Int) {
+        val entry = LeaderboardEntry(
+            peerId = localPeerId,
+            nickname = _nickname.value,
+            elo = elo,
+            zScore = zScore,
+            hitRate = hitRate,
+            resolvedTrials = resolvedTrials,
+            timestampMillis = System.currentTimeMillis()
+        )
+        synchronized(arenaState) {
+            arenaState.upsertLeaderboardEntry(entry)
+            publishStateFlows()
+        }
+        if (_isRunning.value) {
+            broadcastMessage(WireMessage.LeaderboardUpdate(entry))
+        }
+    }
+
     fun start() {
         if (_isRunning.value) return
         scope.launch {
@@ -78,7 +135,7 @@ class P2pArenaNode(context: Context) {
                 localPort = ss.localPort
                 _listenPort.value = localPort
                 _isRunning.value = true
-                _statusLog.value = "P2P aktiv auf Port $localPort ($localAlias)"
+                _statusLog.value = "P2P aktiv auf Port $localPort (${_nickname.value})"
 
                 registerNsdService(localPort)
                 startNsdDiscovery()
@@ -113,21 +170,22 @@ class P2pArenaNode(context: Context) {
                     val out = PrintWriter(socket.getOutputStream(), true)
                     val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
 
-                    // Exchange HELLO + SYNC_REQ
                     out.println(
                         P2pArenaProtocol.encode(
                             WireMessage.Hello(
                                 peerId = localPeerId,
-                                alias = localAlias,
+                                alias = _nickname.value,
                                 listenPort = localPort,
-                                playerElo = arenaState.getEloForPeer(localPeerId)
+                                playerElo = arenaState.leaderboard[localPeerId]?.elo ?: 1200.0
                             )
                         )
                     )
                     out.println(P2pArenaProtocol.encode(WireMessage.SyncRequest(localPeerId)))
 
-                    // Push our known items & votes
                     synchronized(arenaState) {
+                        arenaState.leaderboard.values.forEach {
+                            out.println(P2pArenaProtocol.encode(WireMessage.LeaderboardUpdate(it)))
+                        }
                         arenaState.items.values.forEach { out.println(P2pArenaProtocol.encode(WireMessage.Item(it))) }
                         arenaState.votes.values.forEach { out.println(P2pArenaProtocol.encode(WireMessage.Vote(it))) }
                     }
@@ -175,9 +233,9 @@ class P2pArenaNode(context: Context) {
                             P2pArenaProtocol.encode(
                                 WireMessage.Hello(
                                     peerId = localPeerId,
-                                    alias = localAlias,
+                                    alias = _nickname.value,
                                     listenPort = localPort,
-                                    playerElo = arenaState.getEloForPeer(localPeerId)
+                                    playerElo = arenaState.leaderboard[localPeerId]?.elo ?: 1200.0
                                 )
                             )
                         )
@@ -199,9 +257,9 @@ class P2pArenaNode(context: Context) {
                 P2pArenaProtocol.encode(
                     WireMessage.Hello(
                         peerId = localPeerId,
-                        alias = localAlias,
+                        alias = _nickname.value,
                         listenPort = localPort,
-                        playerElo = arenaState.getEloForPeer(localPeerId)
+                        playerElo = arenaState.leaderboard[localPeerId]?.elo ?: 1200.0
                     )
                 )
             )
@@ -213,6 +271,9 @@ class P2pArenaNode(context: Context) {
                 val msg = processWireLine(raw, remoteHost)
                 if (msg is WireMessage.SyncRequest) {
                     synchronized(arenaState) {
+                        arenaState.leaderboard.values.forEach {
+                            out.println(P2pArenaProtocol.encode(WireMessage.LeaderboardUpdate(it)))
+                        }
                         arenaState.items.values.forEach { out.println(P2pArenaProtocol.encode(WireMessage.Item(it))) }
                         arenaState.votes.values.forEach { out.println(P2pArenaProtocol.encode(WireMessage.Vote(it))) }
                     }
@@ -241,6 +302,12 @@ class P2pArenaNode(context: Context) {
                 }
             }
 
+            is WireMessage.LeaderboardUpdate -> {
+                synchronized(arenaState) {
+                    if (arenaState.upsertLeaderboardEntry(msg.entry)) publishStateFlows()
+                }
+            }
+
             is WireMessage.Item -> {
                 synchronized(arenaState) {
                     if (arenaState.addItem(msg.item)) publishStateFlows()
@@ -261,6 +328,7 @@ class P2pArenaNode(context: Context) {
     private fun publishStateFlows() {
         _sharedItems.value = arenaState.items.values.sortedByDescending { it.timestampMillis }
         _peerElos.value = HashMap(arenaState.peerElos)
+        _leaderboard.value = arenaState.sortedLeaderboard()
     }
 
     private fun registerNsdService(port: Int) {
@@ -315,11 +383,20 @@ class P2pArenaNode(context: Context) {
     }
 
     private fun loadOrCreatePeerId(): String {
-        val prefs = appContext.getSharedPreferences("psi_p2p_prefs", Context.MODE_PRIVATE)
-        val existing = prefs.getString("peer_id", null)
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existing = prefs.getString(KEY_PEER_ID, null)
         if (!existing.isNullOrBlank()) return existing
         val created = UUID.randomUUID().toString()
-        prefs.edit().putString("peer_id", created).apply()
+        prefs.edit().putString(KEY_PEER_ID, created).apply()
         return created
+    }
+
+    private fun loadOrCreateNickname(): String {
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existing = prefs.getString(KEY_NICKNAME, null)
+        if (!existing.isNullOrBlank()) return existing
+        val generated = NicknameGenerator.generate()
+        prefs.edit().putString(KEY_NICKNAME, generated).apply()
+        return generated
     }
 }

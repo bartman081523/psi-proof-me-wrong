@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Psi - Proof me wrong</string>
-    <string name="notification_listener_label">Psi - Proof me wrong (Bildirim Kalkanı)</string>
+    <string name="app_name">Psi-Connection – Proof me wrong</string>
+    <string name="notification_listener_label">Psi-Connection – Proof me wrong (Bildirim Kalkanı)</string>
     <string name="shield_notification_text">Psi kalkanı aktif</string>
     <string name="shield_loading_text">Psi kalkanı aktif — yükleniyor…</string>
     <string name="tab_stats">İstatistik</string>
@@ -87,4 +87,9 @@
     <string name="update_body">GitHub\'da yeni bir sürüm (%s) mevcut.</string>
     <string name="update_download">İndir</string>
     <string name="update_later">Sonra</string>
+    <string name="arena_nickname_label">Player Nickname</string>
+    <string name="arena_nickname_roll">Roll</string>
+    <string name="arena_nickname_save">Save</string>
+    <string name="arena_leaderboard_title">P2P Leaderboard (Decentralized)</string>
+    <string name="arena_leaderboard_row">#%1$d %2$s • Elo %3$.0f • Z %4$+.2f • %5$.0f%%</string>
 </resources>

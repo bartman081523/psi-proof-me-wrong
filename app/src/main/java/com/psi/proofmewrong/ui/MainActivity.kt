@@ -107,6 +107,16 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 val context = LocalContext.current
 
+                LaunchedEffect(summary) {
+                    val computedElo = 1200.0 + summary.cumulativeZScore * 40.0
+                    app.p2pNode.publishLocalScore(
+                        elo = computedElo,
+                        zScore = summary.cumulativeZScore,
+                        hitRate = summary.hitRate * 100.0,
+                        resolvedTrials = summary.resolvedTrials
+                    )
+                }
+
                 LaunchedEffect(Unit) {
                     availableUpdate = withContext(Dispatchers.IO) {
                         UpdateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
@@ -500,17 +510,22 @@ private fun ArenaDemoTab(p2pNode: P2pArenaNode) {
     val isRunning by p2pNode.isRunning.collectAsState()
     val listenPort by p2pNode.listenPort.collectAsState()
     val peers by p2pNode.peers.collectAsState()
+    val leaderboard by p2pNode.leaderboard.collectAsState()
+    val currentNickname by p2pNode.nickname.collectAsState()
     val sharedItems by p2pNode.sharedItems.collectAsState()
     val peerElos by p2pNode.peerElos.collectAsState()
     val statusLog by p2pNode.statusLog.collectAsState()
 
+    var nicknameDraft by remember(currentNickname) { mutableStateOf(currentNickname) }
     var manualAddress by remember { mutableStateOf("") }
     var shareTipText by remember { mutableStateOf("") }
     var shareSummaryText by remember { mutableStateOf("") }
     var round by remember { mutableIntStateOf(1) }
     var lastResult by remember { mutableStateOf<String?>(null) }
 
-    val localElo = peerElos[p2pNode.localPeerId] ?: 1200.0
+    val localElo = leaderboard.firstOrNull { it.peerId == p2pNode.localPeerId }?.elo
+        ?: peerElos[p2pNode.localPeerId]
+        ?: 1200.0
 
     val activeItem = sharedItems.firstOrNull()
     val trueEvent = remember(round, activeItem) {
@@ -553,6 +568,67 @@ private fun ArenaDemoTab(p2pNode: P2pArenaNode) {
     val context = LocalContext.current
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.arena_nickname_label), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = nicknameDraft,
+                        onValueChange = { nicknameDraft = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { nicknameDraft = p2pNode.rerollNickname() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("🎲 ${stringResource(R.string.arena_nickname_roll)}")
+                        }
+                        Button(
+                            onClick = { p2pNode.setNickname(nicknameDraft) },
+                            enabled = nicknameDraft.isNotBlank(),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.arena_nickname_save))
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.arena_leaderboard_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    leaderboard.forEachIndexed { idx, entry ->
+                        val isMe = entry.peerId == p2pNode.localPeerId
+                        Text(
+                            text = stringResource(
+                                R.string.arena_leaderboard_row,
+                                idx + 1,
+                                if (isMe) "${entry.nickname} (You)" else entry.nickname,
+                                entry.elo,
+                                entry.zScore,
+                                entry.hitRate
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isMe) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isMe) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),

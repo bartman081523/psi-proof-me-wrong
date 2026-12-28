@@ -6,10 +6,7 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 
 /**
- * Serverless P2P Arena protocol & deterministic CRDT-style Elo convergence state.
- * No central server is required: peers exchange anonymized items and votes directly
- * over TCP and converge to identical Elo ratings by replaying deduplicated votes
- * in canonical (timestampMillis, voteId) order.
+ * Serverless P2P protocol for decentralized leaderboard sharing and anonymized Arena challenges.
  */
 object P2pArenaProtocol {
 
@@ -20,6 +17,16 @@ object P2pArenaProtocol {
         val port: Int,
         val playerElo: Double = 1200.0,
         val lastSeenMillis: Long = System.currentTimeMillis()
+    )
+
+    data class LeaderboardEntry(
+        val peerId: String,
+        val nickname: String,
+        val elo: Double,
+        val zScore: Double,
+        val hitRate: Double,
+        val resolvedTrials: Int,
+        val timestampMillis: Long
     )
 
     data class SharedArenaItem(
@@ -50,24 +57,39 @@ object P2pArenaProtocol {
             val playerElo: Double
         ) : WireMessage()
 
+        data class LeaderboardUpdate(val entry: LeaderboardEntry) : WireMessage()
         data class Item(val item: SharedArenaItem) : WireMessage()
         data class Vote(val vote: P2pVote) : WireMessage()
         data class SyncRequest(val fromPeerId: String) : WireMessage()
     }
 
-    /**
-     * In-memory converged P2P state. Recomputing Elo from the canonical sorted vote log
-     * guarantees that any two peers receiving the same set of votes in any order
-     * arrive at the exact same Elo ratings.
-     */
     class P2pArenaState {
         private val _items = LinkedHashMap<String, SharedArenaItem>()
         private val _votes = LinkedHashMap<String, P2pVote>()
         private val _peerElos = LinkedHashMap<String, Double>()
+        private val _leaderboard = LinkedHashMap<String, LeaderboardEntry>()
 
         val items: Map<String, SharedArenaItem> get() = _items
         val votes: Map<String, P2pVote> get() = _votes
         val peerElos: Map<String, Double> get() = _peerElos
+        val leaderboard: Map<String, LeaderboardEntry> get() = _leaderboard
+
+        fun upsertLeaderboardEntry(entry: LeaderboardEntry): Boolean {
+            val existing = _leaderboard[entry.peerId]
+            if (existing != null && existing.timestampMillis >= entry.timestampMillis) {
+                return false
+            }
+            _leaderboard[entry.peerId] = entry
+            return true
+        }
+
+        fun sortedLeaderboard(): List<LeaderboardEntry> {
+            return _leaderboard.values.sortedWith(
+                compareByDescending<LeaderboardEntry> { it.elo }
+                    .thenByDescending { it.zScore }
+                    .thenBy { it.nickname.lowercase() }
+            )
+        }
 
         fun addItem(item: SharedArenaItem): Boolean {
             if (_items.containsKey(item.itemId)) return false
@@ -126,6 +148,17 @@ object P2pArenaProtocol {
             msg.playerElo.toString()
         ).joinToString("|")
 
+        is WireMessage.LeaderboardUpdate -> listOf(
+            "LB",
+            enc(msg.entry.peerId),
+            enc(msg.entry.nickname),
+            msg.entry.elo.toString(),
+            msg.entry.zScore.toString(),
+            msg.entry.hitRate.toString(),
+            msg.entry.resolvedTrials.toString(),
+            msg.entry.timestampMillis.toString()
+        ).joinToString("|")
+
         is WireMessage.Item -> listOf(
             "ITEM",
             enc(msg.item.itemId),
@@ -161,6 +194,18 @@ object P2pArenaProtocol {
                     alias = dec(parts[2]),
                     listenPort = parts[3].toInt(),
                     playerElo = parts[4].toDouble()
+                )
+
+                "LB" -> WireMessage.LeaderboardUpdate(
+                    LeaderboardEntry(
+                        peerId = dec(parts[1]),
+                        nickname = dec(parts[2]),
+                        elo = parts[3].toDouble(),
+                        zScore = parts[4].toDouble(),
+                        hitRate = parts[5].toDouble(),
+                        resolvedTrials = parts[6].toInt(),
+                        timestampMillis = parts[7].toLong()
+                    )
                 )
 
                 "ITEM" -> WireMessage.Item(
