@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Psi-Proof me wrong</string>
-    <string name="notification_listener_label">Psi-Proof me wrong (Escudo de notificações)</string>
+    <string name="app_name">Psi - Proof me wrong</string>
+    <string name="notification_listener_label">Psi - Proof me wrong (Escudo de notificações)</string>
     <string name="shield_notification_text">Escudo Psi ativo</string>
     <string name="shield_loading_text">Escudo Psi ativo — carregando…</string>
     <string name="tab_stats">Estatísticas</string>

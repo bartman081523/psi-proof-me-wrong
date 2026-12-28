@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Psi-Proof me wrong</string>
-    <string name="notification_listener_label">Psi-Proof me wrong (Benachrichtigungs-Schild)</string>
+    <string name="app_name">Psi - Proof me wrong</string>
+    <string name="notification_listener_label">Psi - Proof me wrong (Benachrichtigungs-Schild)</string>
     <string name="shield_notification_text">Psi-Schild aktiv</string>
     <string name="shield_loading_text">Psi-Schild aktiv — Vorhersage wird geladen…</string>
 
@@ -94,7 +94,7 @@
     <string name="cat_status_sub">Standard: AUS (Stories, Status, Hintergrund-Sync)</string>
 
     <string name="update_title">Update verfügbar (%s)</string>
-    <string name="update_body">Eine neue Version (%s) von Psi-Proof me wrong ist auf GitHub verfügbar.</string>
+    <string name="update_body">Eine neue Version (%s) von Psi - Proof me wrong ist auf GitHub verfügbar.</string>
     <string name="update_download">Herunterladen</string>
     <string name="update_later">Später</string>
 </resources>
