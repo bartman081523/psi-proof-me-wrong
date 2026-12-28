@@ -515,57 +515,15 @@ private fun ArenaDemoTab(p2pNode: P2pArenaNode) {
     val sharedItems by p2pNode.sharedItems.collectAsState()
     val peerElos by p2pNode.peerElos.collectAsState()
     val statusLog by p2pNode.statusLog.collectAsState()
+    val trackerListText by p2pNode.trackerListText.collectAsState()
 
     var nicknameDraft by remember(currentNickname) { mutableStateOf(currentNickname) }
+    var trackerDraft by remember(trackerListText) { mutableStateOf(trackerListText) }
     var manualAddress by remember { mutableStateOf("") }
-    var shareTipText by remember { mutableStateOf("") }
-    var shareSummaryText by remember { mutableStateOf("") }
-    var round by remember { mutableIntStateOf(1) }
-    var lastResult by remember { mutableStateOf<String?>(null) }
 
     val localElo = leaderboard.firstOrNull { it.peerId == p2pNode.localPeerId }?.elo
         ?: peerElos[p2pNode.localPeerId]
         ?: 1200.0
-
-    val activeItem = sharedItems.firstOrNull()
-    val trueEvent = remember(round, activeItem) {
-        if (activeItem != null) {
-            ArenaEloEngine.AnonymizedEvent(
-                eventId = activeItem.itemId,
-                category = activeItem.category,
-                summary = activeItem.anonymizedSummary,
-                priorProbability = activeItem.priorProbability
-            )
-        } else {
-            ArenaEloEngine.AnonymizedEvent(
-                eventId = "true_$round",
-                category = EventCategory.UNKNOWN_SPAM,
-                summary = "Anonymous foreign call (+44) — suspected phishing",
-                priorProbability = 0.04
-            )
-        }
-    }
-    val decoys = remember(round, sharedItems) {
-        val peerDecoys = sharedItems.drop(1).take(3).map {
-            ArenaEloEngine.AnonymizedEvent(it.itemId, it.category, it.anonymizedSummary, it.priorProbability)
-        }
-        val fallback = listOf(
-            ArenaEloEngine.AnonymizedEvent("d1_$round", EventCategory.DELIVERY, "Parcel courier ringing at the door", 0.12),
-            ArenaEloEngine.AnonymizedEvent("d2_$round", EventCategory.FAMILY_DAILY, "Quick dinner question from family", 0.35),
-            ArenaEloEngine.AnonymizedEvent("d3_$round", EventCategory.WORK_URGENT, "Urgent project deadline follow-up", 0.22)
-        )
-        (peerDecoys + fallback).take(3)
-    }
-    val challenge = remember(round, trueEvent, decoys) {
-        ArenaEloEngine.createDecoyChallenge(
-            challengeId = "ch_${trueEvent.eventId}_$round",
-            freeTextTip = activeItem?.freeTextTip ?: "Scam call from abroad",
-            trueEvent = trueEvent,
-            decoyPool = decoys
-        )
-    }
-
-    val context = LocalContext.current
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -704,93 +662,34 @@ private fun ArenaDemoTab(p2pNode: P2pArenaNode) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.arena_share_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
-                        value = shareTipText,
-                        onValueChange = { shareTipText = it },
-                        label = { Text(stringResource(R.string.arena_share_tip_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    Text(stringResource(R.string.arena_trackers_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.arena_trackers_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
-                        value = shareSummaryText,
-                        onValueChange = { shareSummaryText = it },
-                        label = { Text(stringResource(R.string.arena_share_summary_hint)) },
-                        singleLine = true,
+                        value = trackerDraft,
+                        onValueChange = { trackerDraft = it },
+                        minLines = 4,
+                        maxLines = 8,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Button(
-                        onClick = {
-                            p2pNode.publishItem(
-                                P2pArenaProtocol.SharedArenaItem(
-                                    itemId = UUID.randomUUID().toString(),
-                                    authorPeerId = p2pNode.localPeerId,
-                                    authorAlias = p2pNode.localAlias,
-                                    category = EventCategory.OTHER,
-                                    anonymizedSummary = shareSummaryText.trim(),
-                                    freeTextTip = shareTipText.trim(),
-                                    priorProbability = 0.15,
-                                    timestampMillis = System.currentTimeMillis()
-                                )
-                            )
-                            shareTipText = ""
-                            shareSummaryText = ""
-                        },
-                        enabled = shareTipText.isNotBlank() && shareSummaryText.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.arena_share_send))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { trackerDraft = p2pNode.resetTrackerList() },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.arena_trackers_reset))
+                        }
+                        Button(
+                            onClick = { p2pNode.updateTrackerList(trackerDraft) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.arena_nickname_save))
+                        }
                     }
                 }
-            }
-        }
-
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.arena_decoy_title), style = MaterialTheme.typography.labelLarge)
-                    Text("\"${challenge.freeTextTip}\"", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-
-        items(challenge.options, key = { it.eventId }) { option ->
-            OutlinedButton(
-                onClick = {
-                    val isHit = option.eventId == challenge.trueEvent.eventId
-                    if (activeItem != null) {
-                        p2pNode.publishVote(
-                            P2pArenaProtocol.P2pVote(
-                                voteId = UUID.randomUUID().toString(),
-                                itemId = activeItem.itemId,
-                                voterPeerId = p2pNode.localPeerId,
-                                isCorrectDecoyMatch = isHit,
-                                raterReliability = 1.0,
-                                timestampMillis = System.currentTimeMillis()
-                            )
-                        )
-                    }
-                    val diff = ArenaEloEngine.eventDifficultyRating(challenge.trueEvent.priorProbability)
-                    val newElo = ArenaEloEngine.updatePlayerVsEventElo(localElo, diff, isHit)
-                    lastResult = if (isHit) {
-                        context.getString(R.string.arena_vote_hit, localElo, newElo)
-                    } else {
-                        context.getString(R.string.arena_vote_miss, localElo, newElo)
-                    }
-                    round += 1
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("[${option.category.label}] ${option.summary}", modifier = Modifier.padding(vertical = 4.dp))
-            }
-        }
-
-        if (lastResult != null) {
-            item {
-                Text(lastResult!!, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
         }
 

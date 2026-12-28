@@ -92,4 +92,7 @@
     <string name="arena_nickname_save">Save</string>
     <string name="arena_leaderboard_title">P2P Leaderboard (Decentralized)</string>
     <string name="arena_leaderboard_row">#%1$d %2$s • Elo %3$.0f • Z %4$+.2f • %5$.0f%%</string>
+    <string name="arena_trackers_title">Public Trackers (Editable)</string>
+    <string name="arena_trackers_desc">One tracker per line (host:port or udp://host:port/announce).</string>
+    <string name="arena_trackers_reset">Reset Defaults</string>
 </resources>

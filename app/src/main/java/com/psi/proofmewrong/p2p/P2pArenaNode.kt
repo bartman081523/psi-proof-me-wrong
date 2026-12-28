@@ -11,10 +11,13 @@ import com.psi.proofmewrong.p2p.P2pArenaProtocol.SharedArenaItem
 import com.psi.proofmewrong.p2p.P2pArenaProtocol.WireMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -56,6 +59,7 @@ class P2pArenaNode(context: Context) {
     private var localPort: Int = 0
     private var registrationListener: NsdManager.RegistrationListener? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
+    private var trackerJob: Job? = null
 
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
@@ -77,6 +81,9 @@ class P2pArenaNode(context: Context) {
 
     private val _statusLog = MutableStateFlow("P2P-Knoten gestoppt")
     val statusLog: StateFlow<String> = _statusLog.asStateFlow()
+
+    private val _trackerListText = MutableStateFlow(PublicTrackerDiscovery.loadTrackersText(appContext))
+    val trackerListText: StateFlow<String> = _trackerListText.asStateFlow()
 
     private val knownPeers = LinkedHashMap<String, PeerInfo>()
 
@@ -139,6 +146,7 @@ class P2pArenaNode(context: Context) {
 
                 registerNsdService(localPort)
                 startNsdDiscovery()
+                startPublicTrackerLoop(localPort)
 
                 while (_isRunning.value && !ss.isClosed) {
                     val client = ss.accept()
@@ -153,6 +161,8 @@ class P2pArenaNode(context: Context) {
 
     fun stop() {
         _isRunning.value = false
+        trackerJob?.cancel()
+        trackerJob = null
         runCatching { serverSocket?.close() }
         serverSocket = null
         registrationListener?.let { runCatching { nsdManager.unregisterService(it) } }
@@ -379,6 +389,42 @@ class P2pArenaNode(context: Context) {
         discoveryListener = listener
         runCatching {
             nsdManager.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+        }
+    }
+
+    fun updateTrackerList(rawText: String) {
+        _trackerListText.value = PublicTrackerDiscovery.saveTrackersText(appContext, rawText)
+        if (_isRunning.value && localPort > 0) {
+            startPublicTrackerLoop(localPort)
+        }
+    }
+
+    fun resetTrackerList(): String {
+        val defaults = PublicTrackerDiscovery.resetTrackers(appContext)
+        _trackerListText.value = defaults
+        if (_isRunning.value && localPort > 0) {
+            startPublicTrackerLoop(localPort)
+        }
+        return defaults
+    }
+
+    private fun startPublicTrackerLoop(port: Int) {
+        trackerJob?.cancel()
+        trackerJob = scope.launch {
+            while (isActive && _isRunning.value) {
+                val activeTrackers = PublicTrackerDiscovery.loadTrackers(appContext)
+                val (okTrackers, discovered) = PublicTrackerDiscovery.announceAll(
+                    listenPort = port,
+                    localPeerId = localPeerId,
+                    trackers = activeTrackers
+                )
+                val remotePeers = discovered.filter { it.port != port }
+                _statusLog.value = "Port $port • Tracker: $okTrackers/${activeTrackers.size} aktiv • ${remotePeers.size} Peers gefunden"
+                remotePeers.forEach { peer ->
+                    connectToPeer(peer.host, peer.port)
+                }
+                delay(60_000L)
+            }
         }
     }
 

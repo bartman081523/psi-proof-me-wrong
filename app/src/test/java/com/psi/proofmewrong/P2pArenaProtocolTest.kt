@@ -8,10 +8,13 @@ import com.psi.proofmewrong.p2p.P2pArenaProtocol.P2pArenaState
 import com.psi.proofmewrong.p2p.P2pArenaProtocol.P2pVote
 import com.psi.proofmewrong.p2p.P2pArenaProtocol.SharedArenaItem
 import com.psi.proofmewrong.p2p.P2pArenaProtocol.WireMessage
+import com.psi.proofmewrong.p2p.PublicTrackerDiscovery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.random.Random
 
 class P2pArenaProtocolTest {
@@ -90,5 +93,53 @@ class P2pArenaProtocolTest {
         assertEquals("CosmicFox99", board[0].nickname)
         assertEquals(1320.0, board[0].elo, 1e-6)
         assertEquals("NeonOwl11", board[1].nickname)
+    }
+
+    @Test
+    fun `public tracker BEP-15 packet builders and compact peer parser work`() {
+        val infoHash = PublicTrackerDiscovery.swarmInfoHash()
+        assertEquals(20, infoHash.size)
+
+        val connect = PublicTrackerDiscovery.buildConnectRequest(12345)
+        assertEquals(16, connect.size)
+
+        val announce = PublicTrackerDiscovery.buildAnnounceRequest(
+            connectionId = 999L,
+            transactionId = 54321,
+            infoHash = infoHash,
+            peerId = PublicTrackerDiscovery.peerIdBytes("peer-1"),
+            listenPort = 41234
+        )
+        assertEquals(98, announce.size)
+
+        // Build synthetic BEP-15 announce response: 20B header + 1 compact IPv4 peer (192.168.1.50:41234)
+        val resp = ByteBuffer.allocate(26).order(ByteOrder.BIG_ENDIAN)
+            .putInt(1) // action = announce
+            .putInt(54321)
+            .putInt(60) // interval
+            .putInt(1)  // leechers
+            .putInt(2)  // seeders
+            .put(192.toByte()).put(168.toByte()).put(1.toByte()).put(50.toByte())
+            .putShort(41234.toShort())
+            .array()
+
+        val peers = PublicTrackerDiscovery.parseCompactPeers(resp, resp.size)
+        assertEquals(1, peers.size)
+        assertEquals("192.168.1.50", peers[0].host)
+        assertEquals(41234, peers[0].port)
+
+        val parsedTrackers = PublicTrackerDiscovery.parseTrackerList(
+            """
+            # comment
+            tracker.opentrackr.org:1337
+            udp://open.stealth.si:80/announce
+            invalid_line
+            """.trimIndent()
+        )
+        assertEquals(2, parsedTrackers.size)
+        assertEquals("tracker.opentrackr.org", parsedTrackers[0].host)
+        assertEquals(1337, parsedTrackers[0].port)
+        assertEquals("open.stealth.si", parsedTrackers[1].host)
+        assertEquals(80, parsedTrackers[1].port)
     }
 }
