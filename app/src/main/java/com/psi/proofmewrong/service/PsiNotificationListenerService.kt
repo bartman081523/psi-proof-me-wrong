@@ -261,12 +261,8 @@ class PsiNotificationListenerService : NotificationListenerService() {
         lastTriggerKey = dedupKey
         lastTriggerTimeMs = now
 
-        // Suppress message notifications immediately to prevent sensory leakage;
-        // keep ongoing system call notifications intact so the user can answer.
-        if (eventType == EventType.MESSAGE) {
-            runCatching { cancelNotification(sbn.key) }
-        }
-
+        // Keep notifications intact in the notification shade; the opaque fullscreen
+        // overlay shield covers the screen until the user submits or skips.
         val app = application as PsiApplication
         val trigger = PendingTrigger(
             triggerId = UUID.randomUUID().toString(),
