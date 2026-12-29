@@ -38,7 +38,9 @@ class PsiNotificationListenerService : NotificationListenerService() {
             "com.google.android.apps.messaging", // Google Messages
             "com.samsung.android.messaging",     // Samsung Messages
             "com.android.mms",                   // AOSP SMS/MMS
-            "im.vector.app",                     // Element / Matrix
+            "im.vector.app",                     // Element (classic) / Matrix
+            "io.element.android.x",              // Element X / Matrix
+            "io.element.android.x.nightly",      // Element X Nightly
             "org.telegram.messenger",            // Telegram
             "org.telegram.plus",                 // Telegram Plus
             "ch.threema.app",                    // Threema

@@ -58,6 +58,28 @@ class NotificationClassifierTest {
         )
         assertEquals(ClassifiedCategory.MESSAGE, instaDm)
         assertEquals(EventType.MESSAGE, PsiNotificationListenerService.shouldIntercept(instaDm, defaults))
+
+        val elementXCall = PsiNotificationListenerService.classifyNotification(
+            pkg = "io.element.android.x",
+            category = Notification.CATEGORY_CALL,
+            channelId = "calls",
+            title = "Alex",
+            body = "Eingehender Videoanruf",
+            isOngoing = true
+        )
+        assertEquals(ClassifiedCategory.CALL, elementXCall)
+        assertEquals(EventType.CALL, PsiNotificationListenerService.shouldIntercept(elementXCall, defaults))
+
+        val elementXMsg = PsiNotificationListenerService.classifyNotification(
+            pkg = "io.element.android.x",
+            category = Notification.CATEGORY_MESSAGE,
+            channelId = "messages",
+            title = "Alex",
+            body = "Matrix DM",
+            isOngoing = false
+        )
+        assertEquals(ClassifiedCategory.MESSAGE, elementXMsg)
+        assertEquals(EventType.MESSAGE, PsiNotificationListenerService.shouldIntercept(elementXMsg, defaults))
     }
 
     @Test
