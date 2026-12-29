@@ -105,6 +105,21 @@ class PsiRepository(private val dao: PsiTrialDao) {
         return dao.getAllAscending().map { it.toDomain() }
     }
 
+    suspend fun importBaselineHistory(context: android.content.Context): Int {
+        val existing = dao.getAllAscending()
+        val seenKeys = existing.mapTo(HashSet()) { "${it.timestampMillis}|${it.actualSenderId}|${it.eventType}" }
+        val candidates = HistoryBaselineImporter.collectDeviceHistory(context)
+        var inserted = 0
+        for (record in candidates) {
+            val key = "${record.timestampMillis}|${record.actualSenderId}|${record.eventType.name}"
+            if (seenKeys.add(key)) {
+                dao.insert(PsiTrialEntity.fromDomain(record))
+                inserted++
+            }
+        }
+        return inserted
+    }
+
     suspend fun clearAll() {
         dao.deleteAll()
     }

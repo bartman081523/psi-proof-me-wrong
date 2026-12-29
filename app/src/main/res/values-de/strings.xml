@@ -105,4 +105,8 @@
     <string name="arena_trackers_title">Öffentliche Tracker (editierbar)</string>
     <string name="arena_trackers_desc">Ein Tracker pro Zeile (host:port oder udp://host:port/announce).</string>
     <string name="arena_trackers_reset">Standard zurücksetzen</string>
+    <string name="setup_baseline_title">4. Baseline-Historie importieren (Anrufe &amp; SMS)</string>
+    <string name="setup_baseline_desc">Importiert vergangene Anrufe/SMS mit Wiederholungs-Korrekturfaktor (10-Min-Fenster) für echte P(c)-Basisraten, ohne den Z-Score zu verändern.</string>
+    <string name="setup_baseline_btn">Verlauf als Baseline importieren</string>
+    <string name="setup_baseline_done">%d Baseline-Ereignisse importiert.</string>
 </resources>

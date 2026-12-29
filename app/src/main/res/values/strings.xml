@@ -105,4 +105,8 @@
     <string name="arena_trackers_title">Public Trackers (Editable)</string>
     <string name="arena_trackers_desc">One tracker per line (host:port or udp://host:port/announce).</string>
     <string name="arena_trackers_reset">Reset Defaults</string>
+    <string name="setup_baseline_title">4. Baseline History Import (Call Log &amp; SMS)</string>
+    <string name="setup_baseline_desc">Imports past calls/SMS with repeat-burst correction (10 min window) to calibrate P(c) priors without affecting your Z-score.</string>
+    <string name="setup_baseline_btn">Import History as Baseline</string>
+    <string name="setup_baseline_done">Imported %d baseline events.</string>
 </resources>

@@ -255,7 +255,10 @@ class MainActivity : ComponentActivity() {
 
                             1 -> LogTab(records = records)
                             2 -> ArenaDemoTab(p2pNode = app.p2pNode)
-                            3 -> SetupTab(context = context)
+                            3 -> SetupTab(
+                                context = context,
+                                onImportBaseline = { repository.importBaselineHistory(context) }
+                            )
                         }
                     }
                 }
@@ -698,7 +701,10 @@ private fun ArenaDemoTab(p2pNode: P2pArenaNode) {
 }
 
 @Composable
-private fun SetupTab(context: Context) {
+private fun SetupTab(
+    context: Context,
+    onImportBaseline: suspend () -> Int
+) {
     val canDrawOverlays = Settings.canDrawOverlays(context)
     val enabledListeners = Settings.Secure.getString(
         context.contentResolver,
@@ -709,6 +715,8 @@ private fun SetupTab(context: Context) {
     var filterConfig by remember {
         mutableStateOf(NotificationFilterPrefs.load(context))
     }
+    var importStatus by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -806,6 +814,34 @@ private fun SetupTab(context: Context) {
                             NotificationFilterPrefs.save(context, filterConfig)
                         }
                     )
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.setup_baseline_title), fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.setup_baseline_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = {
+                        scope.launch {
+                            val count = onImportBaseline()
+                            importStatus = context.getString(R.string.setup_baseline_done, count)
+                        }
+                    }) {
+                        Text(stringResource(R.string.setup_baseline_btn))
+                    }
+                    if (importStatus != null) {
+                        Text(importStatus!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                    }
                 }
             }
         }

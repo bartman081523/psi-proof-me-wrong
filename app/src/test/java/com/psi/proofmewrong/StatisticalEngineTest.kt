@@ -134,4 +134,23 @@ class StatisticalEngineTest {
         // sum(x - p) = (0.8 + 0.8 + 0.8 - 0.2) = 2.2; var = 4 * 0.16 = 0.64; sqrt(0.64) = 0.8; Z = 2.75
         assertEquals(2.75, summary.cumulativeZScore, 1e-6)
     }
+
+    @Test
+    fun `BASELINE_HISTORY feeds priors without altering Z-score or resolvedTrials`() {
+        val now = 1_700_000_000_000L
+        val history = listOf(
+            makeRecord(1, "alex", now - 100_000L, status = EventStatus.BASELINE_HISTORY),
+            makeRecord(2, "alex", now - 80_000L, status = EventStatus.BASELINE_HISTORY),
+            makeRecord(3, "mara", now - 20_000L, status = EventStatus.BASELINE_HISTORY)
+        )
+
+        val priors = StatisticalEngine.computeRollingPriors(history, nowMillis = now, smoothingAlpha = 0.5)
+        assertEquals(2, priors.getValue("alex").eventCount)
+        assertEquals(1, priors.getValue("mara").eventCount)
+
+        val summary = StatisticalEngine.computeDashboardSummary(history)
+        assertEquals(0, summary.totalEvents)
+        assertEquals(0, summary.resolvedTrials)
+        assertEquals(0.0, summary.cumulativeZScore, 1e-6)
+    }
 }

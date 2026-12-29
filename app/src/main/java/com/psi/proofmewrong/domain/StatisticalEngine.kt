@@ -148,9 +148,9 @@ object StatisticalEngine {
      * trajectory and breakdowns by EventType and ConfidenceLevel.
      */
     fun computeDashboardSummary(records: List<PsiTrialRecord>): DashboardSummary {
-        val total = records.size
         val resolved = records.filter { it.status == EventStatus.RESOLVED }
         val skipped = records.filter { it.status == EventStatus.SKIPPED }
+        val total = resolved.size + skipped.size
 
         if (resolved.isEmpty()) {
             val emptyGroup = GroupStats(0, 0, 0.0, 0.0, 0.0)

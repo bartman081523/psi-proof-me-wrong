@@ -12,7 +12,8 @@ enum class ConfidenceLevel {
 
 enum class EventStatus {
     RESOLVED,
-    SKIPPED
+    SKIPPED,
+    BASELINE_HISTORY
 }
 
 enum class EventCategory(val label: String) {
