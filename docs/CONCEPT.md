@@ -1,4 +1,4 @@
-# Psi-App Konzept: „Psi-Proof me wrong“
+# Psi-App Konzept: „Psi-Connection – Proof me wrong“
 
 Dieses Dokument fasst die Architektur- und Statistikspezifikation zusammen, aus der dieses Projekt entstanden ist:
 

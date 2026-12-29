@@ -1,4 +1,4 @@
-# Psi-Proof me wrong
+# Psi-Connection – Proof me wrong
 
 Android-App (Kotlin + Jetpack Compose + Room) zur empirischen Überprüfung von Intuition/Vorahnungen bei eingehenden Nachrichten und Anrufen – mit dynamischer Basisrate ($H_0$), Surprisal-/Brier-Scoring, Skip-Bias-Schutz und verblindetem 1-aus-4-Decoy-Matching (Arena-Elo).
 

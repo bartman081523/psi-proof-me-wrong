@@ -7,7 +7,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * Pure statistical engine for "Psi-Proof me wrong".
+ * Pure statistical engine for "Psi-Connection – Proof me wrong".
  *
  * Evaluates user predictions against a dynamic sliding-window baseline H0,
  * computing Surprisal (bits), Brier Score, Frequency/Random baselines,
