@@ -10,7 +10,7 @@ import com.psi.proofmewrong.domain.PsiTrialRecord
 
 /**
  * Imports past incoming/missed calls and SMS messages from the local device
- * as BASELINE_HISTORY records so P(c) priors and repeat/burst correction
+ * as BASELINE_HISTORY records so the 30-day rolling P(c) priors
  * are calibrated immediately without affecting Psi hit-rate or Z-score.
  */
 object HistoryBaselineImporter {
