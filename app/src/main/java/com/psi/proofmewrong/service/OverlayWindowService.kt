@@ -34,7 +34,11 @@ class OverlayWindowService : Service() {
         private var activeInstance: OverlayWindowService? = null
 
         fun dismissShield() {
-            activeInstance?.removeShieldView()
+            activeInstance?.let { service ->
+                service.removeShieldView()
+                service.stopForeground(STOP_FOREGROUND_REMOVE)
+                service.stopSelf()
+            }
         }
     }
 

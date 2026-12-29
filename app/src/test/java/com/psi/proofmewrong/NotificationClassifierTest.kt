@@ -114,4 +114,52 @@ class NotificationClassifierTest {
             PsiNotificationListenerService.shouldIntercept(waBackground, defaults.copy(interceptStatusUpdates = true))
         )
     }
+
+    @Test
+    fun `outgoing and active calls are ignored while incoming calls and WhatsApp msg summaries trigger`() {
+        val waActiveCall = PsiNotificationListenerService.classifyNotification(
+            pkg = "com.whatsapp",
+            category = Notification.CATEGORY_CALL,
+            channelId = "silent_notifications_20",
+            title = "Grischa Levin Lunow",
+            body = "Aktiver Videoanruf",
+            isOngoing = true,
+            usesChronometer = false
+        )
+        assertEquals(ClassifiedCategory.IGNORE, waActiveCall)
+        assertNull(PsiNotificationListenerService.shouldIntercept(waActiveCall, defaults))
+
+        val samsungDialing = PsiNotificationListenerService.classifyNotification(
+            pkg = "com.samsung.android.incallui",
+            category = Notification.CATEGORY_CALL,
+            channelId = "incall_channel",
+            title = "Alex",
+            body = "Wählen…",
+            isOngoing = true,
+            usesChronometer = false
+        )
+        assertEquals(ClassifiedCategory.IGNORE, samsungDialing)
+
+        val timerCall = PsiNotificationListenerService.classifyNotification(
+            pkg = "com.samsung.android.incallui",
+            category = Notification.CATEGORY_CALL,
+            channelId = "incall_channel",
+            title = "Alex",
+            body = "00:12",
+            isOngoing = true,
+            usesChronometer = true
+        )
+        assertEquals(ClassifiedCategory.IGNORE, timerCall)
+
+        val waMsg = PsiNotificationListenerService.classifyNotification(
+            pkg = "com.whatsapp",
+            category = Notification.CATEGORY_MESSAGE,
+            channelId = "individual_chat_defaults_17",
+            title = "Grischa Levin Lunow",
+            body = "Hey, bist du da?",
+            isOngoing = false
+        )
+        assertEquals(ClassifiedCategory.MESSAGE, waMsg)
+        assertEquals(EventType.MESSAGE, PsiNotificationListenerService.shouldIntercept(waMsg, defaults))
+    }
 }

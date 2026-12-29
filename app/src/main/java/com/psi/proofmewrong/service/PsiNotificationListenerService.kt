@@ -15,9 +15,8 @@ import com.psi.proofmewrong.ui.OverlayPromptActivity
 import java.util.UUID
 
 /**
- * Intercepts core communication notifications (calls, video calls, group calls, SMS, DMs)
- * across phone, messaging, and social apps while filtering out social-feed/status noise
- * according to user-configurable category toggles.
+ * Intercepts incoming core communication notifications (incoming calls, video calls,
+ * group calls, SMS, DMs) while filtering out outgoing/active calls and social/status noise.
  */
 class PsiNotificationListenerService : NotificationListenerService() {
 
@@ -62,6 +61,38 @@ class PsiNotificationListenerService : NotificationListenerService() {
             "com.linkedin.android"               // LinkedIn
         )
 
+        private val outgoingOrActiveCallKeywords = listOf(
+            "wählen",
+            "wählt",
+            "rufaufbau",
+            "wird angerufen",
+            "ausgehend",
+            "aktiver ",
+            "laufender ",
+            "anruf aktiv",
+            "halten",
+            "dialing",
+            "dialling",
+            "calling",
+            "ringing",
+            "outgoing",
+            "ongoing",
+            "active call",
+            "active voice",
+            "active video",
+            "on hold"
+        )
+
+        private val genericAppTitles = setOf(
+            "whatsapp",
+            "signal",
+            "telegram",
+            "element",
+            "element x",
+            "messages",
+            "nachrichten"
+        )
+
         internal enum class ClassifiedCategory {
             CALL,
             MESSAGE,
@@ -76,17 +107,29 @@ class PsiNotificationListenerService : NotificationListenerService() {
             channelId: String?,
             title: String,
             body: String,
-            isOngoing: Boolean
+            isOngoing: Boolean,
+            usesChronometer: Boolean = false
         ): ClassifiedCategory {
             val ch = channelId.orEmpty().lowercase()
             val combinedText = "$title $body".lowercase()
 
-            // 1. Calls, video calls, group calls take priority even when ongoing
-            val hasCallKeywords = combinedText.contains("anruf") ||
-                combinedText.contains("videoanruf") ||
+            // 0. Never trigger on outgoing or already-active/ongoing calls
+            val isOutgoingOrActiveCall = usesChronometer ||
+                outgoingOrActiveCallKeywords.any { combinedText.contains(it) } ||
+                (category == Notification.CATEGORY_CALL && ch.contains("silent"))
+            if (isOutgoingOrActiveCall) {
+                return ClassifiedCategory.IGNORE
+            }
+
+            // 1. Incoming calls, video calls, group calls
+            val hasIncomingCallKeywords = combinedText.contains("eingehender anruf") ||
+                combinedText.contains("eingehender videoanruf") ||
+                combinedText.contains("eingehender sprachanruf") ||
                 combinedText.contains("gruppenanruf") ||
+                combinedText.contains("gruppen-videoanruf") ||
                 combinedText.contains("incoming call") ||
-                combinedText.contains("video call") ||
+                combinedText.contains("incoming video") ||
+                combinedText.contains("incoming voice") ||
                 combinedText.contains("group call") ||
                 combinedText.contains("ruft an") ||
                 combinedText.contains("is calling")
@@ -95,7 +138,7 @@ class PsiNotificationListenerService : NotificationListenerService() {
                 pkg in callPackages ||
                 ch.contains("call") ||
                 ch.contains("voip") ||
-                ((pkg in messagingPackages || pkg in socialPackages) && hasCallKeywords)
+                ((pkg in messagingPackages || pkg in socialPackages) && hasIncomingCallKeywords)
             ) {
                 return ClassifiedCategory.CALL
             }
@@ -115,7 +158,7 @@ class PsiNotificationListenerService : NotificationListenerService() {
                 ch.contains("story") ||
                 ch.contains("stories") ||
                 ch.contains("background") ||
-                ch.contains("silent") ||
+                (ch.contains("silent") && category != Notification.CATEGORY_MESSAGE) ||
                 isBackgroundText ||
                 (isOngoing && category != Notification.CATEGORY_MESSAGE)
             ) {
@@ -164,15 +207,21 @@ class PsiNotificationListenerService : NotificationListenerService() {
         val notification = sbn?.notification ?: return
         val pkg = sbn.packageName ?: return
         if (pkg == packageName) return
-        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val extras = notification.extras
         val rawTitle = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
         val body = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
         if (rawTitle.isEmpty()) return
 
-        // Ignore post-call missed/ongoing summary notifications so they never overwrite active triggers
         val lowerTitle = rawTitle.lowercase()
+        val isGroupSummary = (notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
+        // Only skip group summaries when they carry a generic app title (e.g. "WhatsApp");
+        // WhatsApp often posts single incoming messages with FLAG_GROUP_SUMMARY + contact title.
+        if (isGroupSummary && (notification.category != Notification.CATEGORY_MESSAGE || lowerTitle in genericAppTitles)) {
+            return
+        }
+
+        // Ignore post-call missed/ongoing summary notifications
         val ignoredPostCallTitles = setOf(
             "entgangener anruf",
             "entgangene anrufe",
@@ -184,20 +233,21 @@ class PsiNotificationListenerService : NotificationListenerService() {
         )
         if (ignoredPostCallTitles.any { lowerTitle.contains(it) }) return
 
-        // If title is generic ("Eingehender Anruf"), use body text as sender
-        val genericTitles = setOf("eingehender anruf", "incoming call", "videoanruf", "video call")
-        val rawSender = if (genericTitles.any { lowerTitle == it } && body.isNotEmpty()) body else rawTitle
+        val genericCallTitles = setOf("eingehender anruf", "incoming call", "videoanruf", "video call")
+        val rawSender = if (genericCallTitles.any { lowerTitle == it } && body.isNotEmpty()) body else rawTitle
         val senderName = ContactLookupHelper.resolveCallerName(this, rawSender)?.takeIf { it.isNotBlank() }
             ?: rawSender
 
         val isOngoing = (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0
+        val usesChronometer = extras?.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) == true
         val classified = classifyNotification(
             pkg = pkg,
             category = notification.category,
             channelId = notification.channelId,
             title = senderName,
             body = body,
-            isOngoing = isOngoing
+            isOngoing = isOngoing,
+            usesChronometer = usesChronometer
         )
 
         val config = NotificationFilterPrefs.load(this)
