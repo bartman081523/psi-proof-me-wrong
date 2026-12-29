@@ -133,6 +133,8 @@ jobs:
           mkdir -p dist
           version="${{ needs.prepare.outputs.version }}"
           cp app/build/outputs/apk/release/*.apk "dist/psi-proof-me-wrong-$version.apk"
+          chmod +x scripts/ci_verify_apks.sh
+          RELEASE_APK="dist/psi-proof-me-wrong-$version.apk" ./scripts/ci_verify_apks.sh
           (cd dist && sha256sum ./*.apk > SHA256SUMS.txt)
           ls -l dist
 

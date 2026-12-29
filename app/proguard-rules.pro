@@ -1,1 +1,5 @@
-# Keep Room / Kotlin entities
+-keep class com.psi.proofmewrong.data.** { *; }
+-keep class com.psi.proofmewrong.domain.** { *; }
+-keep class com.psi.proofmewrong.p2p.** { *; }
+-keep class com.psi.proofmewrong.service.** { *; }
+-keep class com.psi.proofmewrong.utils.** { *; }

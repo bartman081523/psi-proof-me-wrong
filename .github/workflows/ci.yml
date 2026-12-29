@@ -52,6 +52,18 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Assemble release APK (regression check)
+        env:
+          ALLOW_DEBUG_SIGNING: 'true'
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Verify APK regression invariants
+        run: |
+          chmod +x scripts/ci_verify_apks.sh
+          DEBUG_APK=$(ls app/build/outputs/apk/debug/*.apk | head -n1) \
+          RELEASE_APK=$(ls app/build/outputs/apk/release/*.apk | head -n1) \
+          ./scripts/ci_verify_apks.sh
+
       - name: Lint
         run: ./gradlew lintDebug --stacktrace
 
